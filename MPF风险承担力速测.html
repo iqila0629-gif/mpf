@@ -1,0 +1,187 @@
+﻿<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MPF风险承担力速测</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:#f0f4f8;min-height:100vh}
+.container{max-width:640px;margin:0 auto;padding:20px}
+.header{text-align:center;padding:30px 0 20px}
+.header h1{font-size:24px;color:#2E75B6;font-weight:bold}
+.header p{font-size:14px;color:#888;margin-top:6px}
+.card{background:#fff;border-radius:12px;padding:28px 24px;box-shadow:0 2px 12px rgba(0,0,0,0.08);margin-bottom:16px;display:none}
+.card.active{display:block}
+.card h2{font-size:18px;color:#333;margin-bottom:4px}
+.card .num{font-size:13px;color:#aaa;margin-bottom:14px}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{background:#f7f9fc;border:2px solid #e8ecf1;border-radius:10px;padding:13px 16px;cursor:pointer;transition:all .2s;font-size:14px;color:#444;text-align:left;line-height:1.4}
+.opt:hover{border-color:#2E75B6;background:#edf4fc}
+.opt.selected{border-color:#2E75B6;background:#e0edf9;font-weight:bold;color:#2E75B6}
+.btn{padding:14px 0;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;width:100%}
+.btn-primary{background:#2E75B6;color:#fff}
+.btn-primary:hover{background:#1a5a8a}
+.btn-primary:disabled{background:#b0c8e0;cursor:not-allowed}
+.btn-white{background:#fff;color:#2E75B6;max-width:260px;margin:0 auto}
+.btn-white:hover{background:#f0f0f0}
+.progress{display:flex;gap:6px;margin-bottom:20px;justify-content:center}
+.dot{width:10px;height:10px;border-radius:50%;background:#d0d8e0}
+.dot.active{background:#2E75B6}
+.dot.done{background:#90b8d8}
+.result-box{border-radius:12px;padding:20px;margin-bottom:16px}
+.result-box.green{background:#e8f5e9;border:1px solid #a5d6a7}
+.result-box.yellow{background:#fff8e1;border:1px solid #ffd54f}
+.result-box.red{background:#ffebee;border:1px solid #ef9a9a}
+.result-box h3{font-size:16px;margin-bottom:8px}
+.result-box p{font-size:14px;color:#555;line-height:1.6}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:bold;margin:3px 3px 0 0}
+.badge.rec{background:#c8e6c9;color:#2e7d32}
+.badge.avoid{background:#ffcdd2;color:#c62828}
+.cta-box{background:linear-gradient(135deg,#2E75B6,#1a5a8a);border-radius:12px;padding:24px;color:#fff;text-align:center;margin-top:16px}
+.cta-box h3{font-size:19px;margin-bottom:6px}
+.cta-box .sub{font-size:14px;opacity:.9;margin-bottom:16px;line-height:1.5}
+.cta-detail{display:none;background:#fff;border-radius:12px;padding:24px 20px 20px;margin-top:12px;border:1px solid #e0e0e0;text-align:center}
+.cta-detail.show{display:block}
+.cta-detail h4{font-size:16px;color:#333;margin-bottom:16px;text-align:center}
+.feat-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #f0f0f0;text-align:left}
+.feat-row:last-child{border-bottom:none}
+.feat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;color:#fff;flex-shrink:0}
+.feat-icon.b{background:#2E75B6}
+.feat-icon.g{background:#388E3C}
+.feat-icon.o{background:#F57C00}
+.feat-text{font-size:13px;color:#555;line-height:1.4}
+.feat-text strong{color:#333;font-size:14px}
+.wechat-box{margin-top:16px;padding:16px;background:#f7f9fc;border-radius:10px;text-align:center}
+.wechat-box p{font-size:13px;color:#666;margin-bottom:6px}
+.wechat-box .wid{font-size:20px;font-weight:bold;color:#2E75B6;letter-spacing:1px}
+.wechat-box .hint{font-size:12px;color:#999;margin-top:4px}
+.note{font-size:12px;color:#999;text-align:center;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>MPF风险承担力速测</h1>
+    <p>7条问题 + 2分钟 = 你的MPF基金配置建议</p>
+  </div>
+  <div class="progress" id="progress"></div>
+  <div id="qContainer"></div>
+  <div class="card" data-q="6" id="resultCard">
+    <h2 style="margin-bottom:16px">你的MPF配置建议</h2>
+    <div id="resultContent"></div>
+  </div>
+</div>
+<script>
+var questions=[
+  {q:"你过去有多少投资经验？",opts:["从未投资过","主要做定期存款","买过基金/股票","有丰富投资经验"]},
+  {q:"你的MPF资金打算多久后使用？",opts:["不到3年","3-5年","6-10年","11年以上"]},
+  {q:"你对投资风险的态度是？",opts:["保本最重要","小幅波动可接受","能接受中等波动","高回报我愿意承担大波动"]},
+  {q:"如果MPF一年内跌了15%，你会？",opts:["立即全部转到保守基金","部分转到保守基金","保持不动","趁低加码"]},
+  {q:"你期望的年化回报是？",opts:["3%以下，保本优先","3-5%，稳健增长","5-8%，追求增长","8%以上，愿意承受波动"]},
+  {q:"哪句话更像你的投资理念？",opts:["宁可不赚也不能亏，保本第一","宁愿少赚也要本金稳定","接受波动换取合理回报","为了高回报愿意承受大幅波动"]},
+  {q:"你目前MPF主要配置在哪种基金？",opts:["保守基金/货币基金","债券基金","混合资产基金","股票基金","不确定"]}
+];
+var ans={};var curQ=0;var tQ=questions.length;
+
+function init(){
+  var h="";
+  for(var i=0;i<tQ;i++){
+    var q=questions[i];var oh="";
+    for(var j=0;j<q.opts.length;j++)oh+='<div class="opt" data-v="'+j+'">'+q.opts[j]+'</div>';
+    var bt=(i<tQ-1)?"下一步":"查看结果";
+    h+='<div class="card'+(i===0?" active":"")+'" data-q="'+i+'">';
+    h+='<div class="num">'+(i+1)+' / '+tQ+'</div>';
+    h+='<h2>'+q.q+'</h2><div class="options">'+oh+'</div>';
+    h+='<button class="btn btn-primary" disabled style="margin-top:14px">'+bt+'</button></div>';
+  }
+  document.getElementById("qContainer").innerHTML=h;bind();up();
+}
+
+function bind(){
+  document.querySelectorAll(".opt").forEach(function(o){
+    o.addEventListener("click",function(){
+      var c=this.closest(".card");
+      c.querySelectorAll(".opt").forEach(function(x){x.classList.remove("selected")});
+      this.classList.add("selected");c.querySelector(".btn-primary").disabled=false;
+      ans[parseInt(c.dataset.q)]=parseInt(this.dataset.v);
+    });
+  });
+  document.querySelectorAll(".btn-primary").forEach(function(b){
+    b.addEventListener("click",function(){
+      var q=parseInt(this.closest(".card").dataset.q);
+      if(q<tQ-1) go(q+1);else sr();
+    });
+  });
+}
+
+function go(i){
+  document.querySelectorAll(".card").forEach(function(c){c.classList.remove("active")});
+  var t=document.querySelector('.card[data-q="'+i+'"]');
+  if(t)t.classList.add("active");curQ=i;up();
+}
+
+function up(){
+  var h="";
+  for(var i=0;i<tQ;i++){
+    var c="dot";
+    if(i===curQ)c+=" active";else if(ans[i]!==undefined)c+=" done";
+    h+='<div class="'+c+'"></div>';
+  }
+  document.getElementById("progress").innerHTML=h;
+}
+
+function gl(a){
+  var t=0;for(var i=0;i<6;i++){var v=a[i];t+=(v===undefined?2:v+1);}
+  if(t<=9) return {l:"保守型",c:"green",d:"偏向保本，不适合承受大幅波动"};
+  if(t<=13) return {l:"稳健型",c:"green",d:"愿意接受小幅波动，但不宜涉足高风险"};
+  if(t<=17) return {l:"均衡型",c:"yellow",d:"在风险和回报之间取得平衡"};
+  if(t<=21) return {l:"增长型",c:"yellow",d:"能接受中高风险换取更高回报"};
+  return {l:"进取型",c:"red",d:"追求高回报，可以承受短期波动"};
+}
+
+function sr(){
+  var r=gl(ans);var rc=document.getElementById("resultContent");var h="";
+  h+='<div class="result-box '+r.c+'"><h3 style="font-size:22px">\u2605 风险类型：'+r.l+'</h3><p style="margin-top:6px;font-size:14px;color:#555">'+r.d+'</p></div>';
+  var rm={"保守型":{rc:["保守基金","保证基金","货币市场基金"],av:["股票基金","高风险混合基金","新兴市场基金"]},
+    "稳健型":{rc:["债券基金","保守混合基金"],av:["单一市场股票基金","新兴市场基金","高风险股票基金"]},
+    "均衡型":{rc:["混合资产基金(平衡型)","均衡增长基金"],av:["极端保守货币基金","极端进取股票基金"]},
+    "增长型":{rc:["股票基金","增长型混合基金","环球股票基金"],av:["保守基金","货币基金(跑输通胀)"]},
+    "进取型":{rc:["环球股票基金","新兴市场基金","行业股票基金"],av:["保守基金","货币基金(跑输通胀)"]}};
+  var m=rm[r.l];
+  h+='<div class="result-box green"><h3>\u2714 推荐关注</h3><p>';for(var i=0;i<m.rc.length;i++)h+='<span class="badge rec">'+m.rc[i]+'</span> ';h+='</p></div>';
+  h+='<div class="result-box red"><h3>\u2718 避雷建议</h3><p>';for(var i=0;i<m.av.length;i++)h+='<span class="badge avoid">'+m.av[i]+'</span> ';h+='</p></div>';
+  var cm={0:"保守基金/货币基金",1:"债券基金",2:"混合资产基金",3:"股票基金",4:"不确定"};
+  var cv=ans[6];var cl=cm[cv]||"未选择";
+  h+='<div class="result-box yellow"><h3>你目前的情况</h3><p>你目前配置在：'+cl+'</p>';
+  var mm=false;var ms="";
+  if((r.l=="增长型"||r.l=="进取型")&&(cv==0||cv==1)){mm=true;ms="你的风险承受力较高，但当前配置过于保守，长期可能跑输通胀。";}
+  if((r.l=="保守型"||r.l=="稳健型")&&cv==3){mm=true;ms="你的风险承受力较低，但当前配置了较高风险的基金。";}
+  if(mm)h+='<p style="margin-top:12px"><span style="display:inline-block;padding:3px 14px;border-radius:20px;font-size:14px;font-weight:bold;background:#ffcdd2;color:#c62828">不匹配</span>&nbsp;&nbsp;'+ms+'</p>';
+  else h+='<p style="margin-top:12px"><span style="display:inline-block;padding:3px 14px;border-radius:20px;font-size:14px;font-weight:bold;background:#c8e6c9;color:#2e7d32">匹配</span>&nbsp;&nbsp;你的风险类型与当前配置基本匹配。</p>';
+  h+='</div>';
+
+  h+='<div class="cta-box"><h3>想每年比标的基金多赚3%？</h3>';
+  h+='<p class="sub">我们为在内地的香港人提供免费MPF管理服务。<br>90%时间保本 + 10%时间博收益。</p>';
+  h+='<button class="btn btn-white" onclick="td()">查看详情</button>';
+  h+='<div class="cta-detail" id="ctad">';
+  h+='<h4>\u2714 我们能帮你做什么</h4>';
+  h+='<div class="feat-row"><div class="feat-icon b">免</div><div class="feat-text"><strong>免费管理</strong><br>不向客户收费，收入来自供应商佣金。你的利益和我们完全一致。</div></div>';
+  h+='<div class="feat-row"><div class="feat-icon g" style="font-size:16px;letter-spacing:-0.5px">+3%</div><div class="feat-text"><strong>超过标的+3%</strong><br>90/10择时策略，追求超额收益。2025年已验证有效。</div></div>';
+  h+='<div class="feat-row"><div class="feat-icon o">全</div><div class="feat-text"><strong>全市场配置</strong><br>Manulife/AIA/Sunlife等13家受托人之间自由切换。</div></div>';
+  h+='<div class="wechat-box"><p>\u5fae\u4fe1\u54a8\u8be2</p><div class="wid">ShuangYing_MPF</div><p class="hint">搜索微信号添加企业微信</p></div></div></div>';
+
+  h+='<p class="note">免责声明：本测试仅供参考，不构成投资建议。基金投资有风险，过往表现不代表未来回报。</p>';
+  rc.innerHTML=h;
+  document.querySelectorAll(".card").forEach(function(c){c.classList.remove("active")});
+  document.getElementById("resultCard").classList.add("active");curQ=6;
+  var x="";for(var i=0;i<tQ;i++)x+='<div class="dot done"></div>';
+  document.getElementById("progress").innerHTML=x;
+}
+
+function td(){document.getElementById("ctad").classList.toggle("show");}
+
+init();
+</script>
+</body>
+</html>
